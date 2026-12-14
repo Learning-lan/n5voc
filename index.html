@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JLPT N5 单词学习与练习</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f5f7fb;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px 16px;
+        }
+        .game-container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08), 0 8px 20px rgba(0,0,0,0.06);
+            padding: 28px 24px 32px;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+        h1 span {
+            background: #3b82f6;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+        
+        /* 模式切换按钮 */
+        .mode-switch {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: #f1f5f9;
+            padding: 6px;
+            border-radius: 60px;
+        }
+        .mode-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .mode-btn.active {
+            background: white;
+            color: #1e293b;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .mode-btn:hover:not(.active) {
+            color: #334155;
+        }
+
+        /* 学习模式样式 */
+        .study-panel {
+            display: none;
+        }
+        .study-panel.active {
+            display: block;
+        }
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        .word-grid::-webkit-scrollbar {
+            width: 8px;
+        }
+        .word-grid::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .word-grid::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .word-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .word-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+        }
+        .card-jp {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+        .card-furi {
+            font-size: 0.95rem;
+            color: #3b82f6;
+            margin-bottom: 10px;
+        }
+        .card-cn {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 2px;
+        }
+        .card-en {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        /* 练习模式样式 */
+        .practice-panel {
+            display: none;
+        }
+        .practice-panel.active {
+            display: block;
+        }
+        .progress-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            color: #475569;
+            font-size: 0.9rem;
+            font-weight: 500;
+            background: #f8fafc;
+            padding: 10px 16px;
+            border-radius: 40px;
+        }
+        .progress-bar-bg {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            flex: 1;
+            margin: 0 14px;
+        }
+        .progress-fill {
+            height: 6px;
+            background: #3b82f6;
+            border-radius: 20px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .score-badge {
+            background: #f1f5f9;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .question-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 10px 6px 20px;
+        }
+        .word-display {
+            text-align: center;
+            margin: 16px 0 8px;
+        }
+        
+        /* 练习模式题目：仅平假名 */
+        .jp-word-practice {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: 1px;
+        }
+
+        .meaning-hint {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            margin-bottom: 28px;
+            font-style: italic;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 8px 0 6px;
+        }
+        .option-btn {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px 20px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .option-btn:hover:not(.disabled) {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+        .option-btn.correct {
+            background: #dcfce7;
+            border-color: #22c55e;
+        }
+        .option-btn.wrong {
+            background: #fee2e2;
+            border-color: #ef4444;
+        }
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.8;
+        }
+        .option-index {
+            background: #f1f5f9;
+            border-radius: 40px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #334155;
+            flex-shrink: 0;
+        }
+        .option-btn.correct .option-index {
+            background: #22c55e;
+            color: white;
+        }
+        .option-btn.wrong .option-index {
+            background: #ef4444;
+            color: white;
+        }
+        .option-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .option-cn {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .option-en {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 400;
+        }
+        .option-btn.correct .option-cn {
+            color: #166534;
+        }
+        .option-btn.wrong .option-cn {
+            color: #991b1b;
+        }
+        .feedback {
+            margin-top: 22px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            background: #f8fafc;
+            color: #1e293b;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 1rem;
+        }
+        .feedback .correct-answer {
+            color: #16a34a;
+            font-weight: 600;
+        }
+        .next-btn {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 4px 10px rgba(59,130,246,0.3);
+        }
+        .next-btn:hover {
+            background: #2563eb;
+            transform: scale(1.02);
+        }
+        .footer-note {
+            margin-top: 24px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>
+        📚 N5 单词工具
+        <span>669词</span>
+    </h1>
+    
+    <!-- 模式切换 -->
+    <div class="mode-switch">
+        <button class="mode-btn active" id="btnStudy">📖 学习模式</button>
+        <button class="mode-btn" id="btnPractice">✍️ 练习模式</button>
+    </div>
+
+    <!-- 学习模式面板 -->
+    <div class="study-panel active" id="studyPanel">
+        <div class="word-grid" id="wordGrid">
+            <!-- 动态生成全部单词卡片 -->
+        </div>
+    </div>
+
+    <!-- 练习模式面板 -->
+    <div class="practice-panel" id="practicePanel">
+        <div class="progress-row">
+            <span class="score-badge" id="scoreDisplay">✅ 0 / 0</span>
+            <div class="progress-bar-bg">
+                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <span id="progressText">0%</span>
+        </div>
+        <div class="question-card" id="questionCard">
+            <!-- 题目动态渲染 -->
+        </div>
+    </div>
+
+    <div class="footer-note">
+        JLPT N5 单词练习 · 完整669词
+    </div>
+</div>
+
+<!-- 原始数据存放区 (完整669词) -->
+<textarea id="rawData" style="display:none;">
+1. 会う (あう) - to meet - 见面
+2. 青 (あお) - blue - 蓝色
+3. 青い (あおい) - blue - 蓝色的
+4. 赤 (あか) - red - 红色
+5. 赤い (あかい) - red - 红色的
+6. 明るい (あかるい) - bright - 明亮的
+7. 秋 (あき) - autumn - 秋天
+8. 開く (あく) - to open, to become open - 开；打开
+9. 開ける (あける) - to open - 打开
+10. 上げる (あげる) - to give - 给；举起
+11. 朝 (あさ) - morning - 早上
+12. 朝御飯 (あさごはん) - breakfast - 早饭
+13. あさって - day after tomorrow - 后天
+14. 足 (あし) - foot, leg - 脚；腿
+15. 明日 (あした) - tomorrow - 明天
+16. あそこ - over there - 那里
+17. 遊ぶ (あそぶ) - to play, to make a visit - 玩；游玩
+18. 暖かい (あたたかい) - warm - 温暖的
+19. 頭 (あたま) - head - 头
+20. 新しい (あたらしい) - new - 新的
+21. あちら - there - 那边
+22. 暑い (あつい) - hot (weather) - 热的（天气）
+23. 熱い (あつい) - hot to the touch - 热的（物体）
+24. 厚い (あつい) - thick, deep - 厚的
+25. あっち - over there - 那边
+26. 後 (あと) - afterwards - 之后
+27. あなた - you - 你
+28. 兄 (あに) - (humble) older brother - 哥哥（谦称）
+29. 姉 (あね) - (humble) older sister - 姐姐（谦称）
+30. あの - that over there - 那个（远处）
+31. あの - um... - 嗯……（语气词）
+32. アパート - apartment - 公寓
+33. あびる - to bathe, to shower - 洗澡；淋浴
+34. 危ない (あぶない) - dangerous - 危险的
+35. 甘い (あまい) - sweet - 甜的
+36. あまり - not very - 不太
+37. 雨 (あめ) - rain - 雨
+38. 飴 (あめ) - candy - 糖果
+39. 洗う (あらう) - to wash - 洗
+40. ある - to be, to have (inanimate) - 有；在（无生命）
+41. 歩く (あるく) - to walk - 走路
+42. あれ - that - 那个
+43. いい / よい - good - 好
+44. いいえ - no - 不；不是
+45. 言う (いう) - to say - 说
+46. 家 (いえ) - house - 家；房子
+47. いかが - how - 如何
+48. 行く (いく) - to go - 去
+49. いくつ - how many?, how old? - 几个；几岁
+50. いくら - how much? - 多少钱
+51. 池 (いけ) - pond - 池塘
+52. 医者 (いしゃ) - medical doctor - 医生
+53. いす - chair - 椅子
+54. 忙しい (いそがしい) - busy - 忙的
+55. 痛い (いたい) - painful - 疼的
+56. 一 (いち) - one - 一
+57. 一日 (いちにち) - one day, first of month - 一天；一号
+58. いちばん - best, first - 最；第一
+59. いつ - when - 什么时候
+60. 五日 (いつか) - five days, fifth day - 五天；五号
+61. 一緒 (いっしょ) - together - 一起
+62. 五つ (いつつ) - five - 五个
+63. いつも - always - 总是
+64. 犬 (いぬ) - dog - 狗
+65. 今 (いま) - now - 现在
+66. 意味 (いみ) - meaning - 意思
+67. 妹 (いもうと) - (humble) younger sister - 妹妹（谦称）
+68. 嫌 (いや) - unpleasant - 讨厌；不愿意
+69. 入口 (いりぐち) - entrance - 入口
+70. 居る (いる) - to be, to have (people/animals) - 有；在（人或动物）
+71. 要る (いる) - to need - 需要
+72. 入れる (いれる) - to put in - 放入
+73. 色 (いろ) - color - 颜色
+74. いろいろ - various - 各种各样
+75. 上 (うえ) - on top of - 上面
+76. 後ろ (うしろ) - behind - 后面
+77. 薄い (うすい) - thin, weak - 薄的；淡的
+78. 歌 (うた) - song - 歌
+79. 歌う (うたう) - to sing - 唱歌
+80. 生まれる (うまれる) - to be born - 出生
+81. 海 (うみ) - sea - 海
+82. 売る (うる) - to sell - 卖
+83. 煩い (うるさい) - noisy, annoying - 吵的；烦人的
+84. 上着 (うわぎ) - jacket - 外套
+85. 絵 (え) - picture - 画
+86. 映画 (えいが) - movie - 电影
+87. 映画館 (えいがかん) - cinema - 电影院
+88. 英語 (えいご) - English language - 英语
+89. ええ - yes - 是；嗯
+90. 駅 (えき) - station - 车站
+91. エレベーター - elevator - 电梯
+92. 鉛筆 (えんぴつ) - pencil - 铅笔
+93. おいしい - delicious - 好吃的
+94. 多い (おおい) - many - 多的
+95. 大きい (おおきい) - big - 大的
+96. 大きな (おおきな) - big - 大的
+97. 大勢 (おおぜい) - great number of people - 很多人
+98. お母さん (おかあさん) - (honorable) mother - 妈妈（尊称）
+99. お菓子 (おかし) - sweets, candy - 点心；糖果
+100. お金 (おかね) - money - 钱
+101. 起きる (おきる) - to get up - 起床
+102. 置く (おく) - to put - 放置
+103. 奥さん (おくさん) - (honorable) wife - 太太（尊称）
+104. お酒 (おさけ) - alcohol, rice wine - 酒
+105. お皿 (おさら) - plate, dish - 盘子
+106. おじいさん - grandfather, male senior citizen - 爷爷；老爷爷
+107. 教える (おしえる) - to teach, to tell - 教；告诉
+108. おじさん - uncle, middle aged gentleman - 叔叔；伯伯
+109. 押す (おす) - to push, to stamp - 推；按
+110. 遅い (おそい) - late, slow - 慢的；晚的
+111. お茶 (おちゃ) - green tea - 茶
+112. お手洗い (おてあらい) - bathroom - 洗手间
+113. お父さん (おとうさん) - (honorable) father - 爸爸（尊称）
+114. 弟 (おとうと) - younger brother - 弟弟
+115. 男 (おとこ) - man - 男人
+116. 男の子 (おとこのこ) - boy - 男孩
+117. 一昨日 (おととい) - day before yesterday - 前天
+118. 一昨年 (おととし) - year before last - 前年
+119. 大人 (おとな) - adult - 成年人
+120. おなか - stomach - 肚子
+121. 同じ (おなじ) - same - 相同的
+122. お兄さん (おにいさん) - (honorable) older brother - 哥哥（尊称）
+123. お姉さん (おねえさん) - (honorable) older sister - 姐姐（尊称）
+124. おばあさん - grandmother, female senior citizen - 奶奶；老奶奶
+125. おばさん - aunt - 阿姨；伯母
+126. お風呂 (おふろ) - bath - 洗澡；浴缸
+127. お弁当 (おべんとう) - boxed lunch - 便当
+128. 覚える (おぼえる) - to remember - 记住
+129. おまわりさん - friendly term for policeman - 警察（亲切说法）
+130. 重い (おもい) - heavy - 重的
+131. おもしろい - interesting - 有趣的
+132. 泳ぐ (およぐ) - to swim - 游泳
+133. 降りる (おりる) - to get off, to descend - 下（车）；下来
+134. 終る (おわる) - to finish - 结束
+135. 音楽 (おんがく) - music - 音乐
+136. 女 (おんな) - woman - 女人
+137. 女の子 (おんなのこ) - girl - 女孩
+138. 外国 (がいこく) - foreign country - 外国
+139. 外国人 (がいこくじん) - foreigner - 外国人
+140. 会社 (かいしゃ) - company - 公司
+141. 階段 (かいだん) - stairs - 楼梯
+142. 買い物 (かいもの) - shopping - 购物
+143. 買う (かう) - to buy - 买
+144. 返す (かえす) - to return something - 归还
+145. 帰る (かえる) - to go back - 回去
+146. かかる - to take time or money - 花费（时间、金钱）
+147. かぎ - key - 钥匙
+148. 書く (かく) - to write - 写
+149. 学生 (がくせい) - student - 学生
+150. かける - to call by phone - 打电话
+151. 傘 (かさ) - umbrella - 伞
+152. 貸す (かす) - to lend - 借出
+153. 風 (かぜ) - wind - 风
+154. 風邪 (かぜ) - a cold - 感冒
+155. 家族 (かぞく) - family - 家人
+156. 方 (かた) - person, way of doing - 人（敬称）；做法
+157. 学校 (がっこう) - school - 学校
+158. カップ - cup - 杯子
+159. 家庭 (かてい) - household - 家庭
+160. 角 (かど) - a corner - 角；拐角
+161. かばん - bag, basket - 包
+162. 花瓶 (かびん) - a vase - 花瓶
+163. 紙 (かみ) - paper - 纸
+164. カメラ - camera - 相机
+165. 火曜日 (かようび) - Tuesday - 星期二
+166. 辛い (からい) - spicy - 辣的
+167. 体 (からだ) - body - 身体
+168. 借りる (かりる) - to borrow - 借入
+169. 軽い (かるい) - light - 轻的
+170. カレー - curry - 咖喱
+171. カレンダー - calendar - 日历
+172. 川 / 河 (かわ) - river - 河
+173. かわいい - cute - 可爱的
+174. 漢字 (かんじ) - Chinese character - 汉字
+175. 木 (き) - tree, wood - 树；木头
+176. 黄色 (きいろ) - yellow - 黄色
+177. 黄色い (きいろい) - yellow - 黄色的
+178. 消える (きえる) - to disappear - 消失；熄灭
+179. 聞く (きく) - to hear, to listen to, to ask - 听；问
+180. 北 (きた) - north - 北
+181. ギター - guitar - 吉他
+182. 汚い (きたない) - dirty - 脏的
+183. 喫茶店 (きっさてん) - coffee lounge - 咖啡馆
+184. 切手 (きって) - postage stamp - 邮票
+185. 切符 (きっぷ) - ticket - 票
+186. 昨日 (きのう) - yesterday - 昨天
+187. 九 (きゅう / く) - nine - 九
+188. 牛肉 (ぎゅうにく) - beef - 牛肉
+189. 牛乳 (ぎゅうにゅう) - milk - 牛奶
+190. 今日 (きょう) - today - 今天
+191. 教室 (きょうしつ) - classroom - 教室
+192. 兄弟 (きょうだい) - (humble) siblings - 兄弟姐妹（谦称）
+193. 去年 (きょねん) - last year - 去年
+194. 嫌い (きらい) - hate - 讨厌
+195. 切る (きる) - to cut - 切
+196. 着る (きる) - to put on from the shoulders down - 穿（上衣等）
+197. きれい - pretty, clean - 漂亮；干净
+198. キロ / キログラム - kilogram - 公斤
+199. キロ / キロメートル - kilometer - 公里
+200. 銀行 (ぎんこう) - bank - 银行
+201. 金曜日 (きんようび) - Friday - 星期五
+202. 薬 (くすり) - medicine - 药
+203. ください - please - 请
+204. 果物 (くだもの) - fruit - 水果
+205. 口 (くち) - mouth, opening - 嘴；口
+206. 靴 (くつ) - shoes - 鞋
+207. 靴下 (くつした) - socks - 袜子
+208. 国 (くに) - country - 国家
+209. 曇り (くもり) - cloudy weather - 阴天
+210. 曇る (くもる) - to become cloudy - 变阴
+211. 暗い (くらい) - gloomy, dark - 暗的
+212. クラス - class - 班级
+213. グラム - gram - 克
+214. 来る (くる) - to come - 来
+215. 車 (くるま) - car, vehicle - 车
+216. 黒 (くろ) - black - 黑色
+217. 黒い (くろい) - black - 黑色的
+218. 警官 (けいかん) - policeman - 警察
+219. 今朝 (けさ) - this morning - 今天早上
+220. 消す (けす) - to erase, to turn off - 擦掉；关掉（电源）
+221. 結構 (けっこう) - splendid, enough - 相当；足够
+222. 結婚 (けっこん) - marriage - 结婚
+223. 月曜日 (げつようび) - Monday - 星期一
+224. 玄関 (げんかん) - entry hall - 玄关；门口
+225. 元気 (げんき) - health, vitality - 精神；健康
+226. 五 (ご) - five - 五
+227. 公園 (こうえん) - park - 公园
+228. 交差点 (こうさてん) - intersection - 十字路口
+229. 紅茶 (こうちゃ) - black tea - 红茶
+230. 交番 (こうばん) - police box - 派出所
+231. 声 (こえ) - voice - 声音
+232. コート - coat, tennis court - 外套；球场
+233. コーヒー - coffee - 咖啡
+234. ここ - here - 这里
+235. 午後 (ごご) - afternoon - 下午
+236. 九日 (ここのか) - nine days, ninth day - 九天；九号
+237. 九つ (ここのつ) - nine - 九个
+238. 午前 (ごぜん) - morning, AM - 上午
+239. 答える (こたえる) - to answer - 回答
+240. こちら - this person or way - 这边；这位
+241. こっち - this person or way - 这边
+242. コップ - a glass - 杯子
+243. 今年 (ことし) - this year - 今年
+244. 言葉 (ことば) - word, language - 语言；词语
+245. 子供 (こども) - child - 孩子
+246. この - this - 这个
+247. 御飯 (ごはん) - cooked rice, meal - 米饭；饭
+248. コピーする - to copy - 复制
+249. 困る (こまる) - to be worried - 为难；困扰
+250. これ - this - 这个
+251. 今月 (こんげつ) - this month - 这个月
+252. 今週 (こんしゅう) - this week - 这周
+253. こんな - such - 这样的
+254. 今晩 (こんばん) - this evening - 今晚
+255. さあ - well... - 来吧；哎呀
+256. 財布 (さいふ) - wallet - 钱包
+257. 魚 (さかな) - fish - 鱼
+258. 先 (さき) - the future, previous - 前面；将来；先前
+259. 咲く (さく) - to bloom - 开花
+260. 作文 (さくぶん) - composition, writing - 作文
+261. 差す (さす) - to stretch out hands, to raise an umbrella - 伸出（手）；撑（伞）
+262. 雑誌 (ざっし) - magazine - 杂志
+263. 砂糖 (さとう) - sugar - 糖
+264. 寒い (さむい) - cold - 冷的
+265. さ来年 (さらいねん) - year after next - 后年
+266. 三 (さん) - three - 三
+267. 散歩 (さんぽする) - to stroll - 散步
+268. 四 (し / よん) - four - 四
+269. 塩 (しお) - salt - 盐
+270. しかし - however - 但是
+271. 時間 (じかん) - time - 时间
+272. 仕事 (しごと) - job - 工作
+273. 辞書 (じしょ) - dictionary - 词典
+274. 静か (しずか) - quiet - 安静
+275. 下 (した) - below - 下面
+276. 七 (しち / なな) - seven - 七
+277. 質問 (しつもん) - question - 问题；提问
+278. 自転車 (じてんしゃ) - bicycle - 自行车
+279. 自動車 (じどうしゃ) - automobile - 汽车
+280. 死ぬ (しぬ) - to die - 死
+281. 字引 (じびき) - dictionary - 词典
+282. 自分 (じぶん) - oneself - 自己
+283. 閉まる (しまる) - to close, to be closed - 关闭（自动）
+284. 閉める (しめる) - to close something - 关闭（他动）
+285. 締める (しめる) - to tie - 系紧；拧紧
+286. じゃ / じゃあ - well then... - 那么
+287. 写真 (しゃしん) - photograph - 照片
+288. シャツ - shirt - 衬衫
+289. シャワー - shower - 淋浴
+290. 十 (じゅう / とお) - ten - 十
+291. 授業 (じゅぎょう) - lesson, class work - 课；授课
+292. 宿題 (しゅくだい) - homework - 作业
+293. 上手 (じょうず) - skillful - 擅长
+294. 丈夫 (じょうぶ) - strong, durable - 结实；耐用
+295. しょうゆ - soy sauce - 酱油
+296. 食堂 (しょくどう) - dining hall - 食堂
+297. 知る (しる) - to know - 知道
+298. 白 (しろ) - white - 白色
+299. 白い (しろい) - white - 白色的
+300. 新聞 (しんぶん) - newspaper - 报纸
+301. 水曜日 (すいようび) - Wednesday - 星期三
+302. 吸う (すう) - to smoke, to suck - 吸；抽（烟）
+303. スカート - skirt - 裙子
+304. 好き (すき) - likable - 喜欢
+305. 少ない (すくない) - a few - 少的
+306. すぐに - instantly - 立刻
+307. 少し (すこし) - few - 一点
+308. 涼しい (すずしい) - refreshing - 凉爽的
+309. ストーブ - heater - 取暖器
+310. スプーン - spoon - 勺子
+311. スポーツ - sport - 运动
+312. ズボン - trousers - 裤子
+313. 住む (すむ) - to live in - 居住
+314. スリッパ - slippers - 拖鞋
+315. する - to do - 做
+316. 座る (すわる) - to sit - 坐
+317. 背 (せ) - height, stature - 身高；背
+318. 生徒 (せいと) - pupil - 学生（中小学）
+319. セーター - sweater, jumper - 毛衣
+320. せっけん - soap - 肥皂
+321. 背広 (せびろ) - business suit - 西装
+322. 狭い (せまい) - narrow - 窄的
+323. ゼロ - zero - 零
+324. 千 (せん) - thousand - 千
+325. 先月 (せんげつ) - last month - 上个月
+326. 先週 (せんしゅう) - last week - 上周
+327. 先生 (せんせい) - teacher, doctor - 老师；医生
+328. 洗濯 (せんたく) - washing - 洗衣服
+329. 全部 (ぜんぶ) - all - 全部
+330. 掃除 (そうじ) - cleaning, sweeping - 打扫
+331. そうして / そして - and - 然后；而且
+332. そこ - that place - 那里
+333. そちら - over there - 那边
+334. そっち - over there - 那边
+335. 外 (そと) - outside - 外面
+336. その - that - 那个
+337. そば - near, beside - 旁边
+338. 空 (そら) - sky - 天空
+339. それ - that - 那个
+340. それから - after that - 然后
+341. それでは - in that situation - 那么
+342. 大学 (だいがく) - university - 大学
+343. 大使館 (たいしかん) - embassy - 大使馆
+344. 大丈夫 (だいじょうぶ) - all right - 没关系；不要紧
+345. 大好き (だいすき) - to be very likable - 非常喜欢
+346. 大切 (たいせつ) - important - 重要；珍贵
+347. 台所 (だいどころ) - kitchen - 厨房
+348. たいへん - very - 非常
+349. たいへん - difficult situation - 辛苦；不得了
+350. 高い (たかい) - tall, expensive - 高的；贵的
+351. たくさん - many - 很多
+352. タクシー - taxi - 出租车
+353. 出す (だす) - to put out - 拿出；寄出
+354. 立つ (たつ) - to stand - 站
+355. たて - length, height - 长度；高度
+356. 建物 (たてもの) - building - 建筑物
+357. 楽しい (たのしい) - enjoyable - 快乐的
+358. 頼む (たのむ) - to ask - 请求；拜托
+359. たばこ - tobacco, cigarettes - 香烟
+360. たぶん - probably - 大概
+361. 食べ物 (たべもの) - food - 食物
+362. 食べる (たべる) - to eat - 吃
+363. 卵 (たまご) - egg - 鸡蛋
+364. 誰 (だれ) - who - 谁
+365. 誰か (だれか) - somebody - 某人
+366. 誕生日 (たんじょうび) - birthday - 生日
+367. だんだん - gradually - 逐渐
+368. 小さい (ちいさい) - little - 小的
+369. 小さな (ちいさな) - little - 小的
+370. 近い (ちかい) - near - 近的
+371. 違う (ちがう) - to differ - 不同
+372. 近く (ちかく) - near - 附近
+373. 地下鉄 (ちかてつ) - underground train - 地铁
+374. 地図 (ちず) - map - 地图
+375. 茶色 (ちゃいろ) - brown - 棕色
+376. ちゃわん - rice bowl - 碗
+377. ちょうど - exactly - 正好
+378. ちょっと - somewhat - 一点；稍微
+379. 一日 (ついたち) - first of month - 一号
+380. 使う (つかう) - to use - 使用
+381. 疲れる (つかれる) - to get tired - 疲劳
+382. 次 (つぎ) - next - 下一个
+383. 着く (つく) - to arrive at - 到达
+384. 机 (つくえ) - desk - 桌子
+385. 作る (つくる) - to make - 做；制作
+386. つける - to turn on - 打开（电器）
+387. 勤める (つとめる) - to work for someone - 工作；任职
+388. つまらない - boring - 无聊的
+389. 冷たい (つめたい) - cold to the touch - 冷的（触感）
+390. 強い (つよい) - powerful - 强的
+391. 手 (て) - hand - 手
+392. テープ - tape - 磁带；胶带
+393. テーブル - table - 桌子
+394. テープレコーダー - tape recorder - 录音机
+395. 出かける (でかける) - to go out - 外出
+396. 手紙 (てがみ) - letter - 信
+397. できる - to be able to - 能；会
+398. 出口 (でぐち) - exit - 出口
+399. テスト - test - 测试；考试
+400. では - with that... - 那么
+401. デパート - department store - 百货商店
+402. でも - but - 但是
+403. 出る (でる) - to appear, to leave - 出来；离开
+404. テレビ - television - 电视
+405. 天気 (てんき) - weather - 天气
+406. 電気 (でんき) - electricity, electric light - 电；电灯
+407. 電車 (でんしゃ) - electric train - 电车
+408. 電話 (でんわ) - telephone - 电话
+409. 戸 (と) - Japanese style door - 日式门
+410. ドア - Western style door - 西式门
+411. トイレ - toilet - 厕所
+412. どう - how, in what way - 怎样
+413. どうして - for what reason - 为什么
+414. どうぞ - please - 请
+415. 動物 (どうぶつ) - animal - 动物
+416. どうも - thanks - 谢谢；实在
+417. 遠い (とおい) - far - 远的
+418. 十日 (とおか) - ten days, the tenth day - 十天；十号
+419. 時々 (ときどき) - sometimes - 有时
+420. 時計 (とけい) - watch, clock - 钟表
+421. どこ - where - 哪里
+422. 所 (ところ) - place - 地方
+423. 年 (とし) - year - 年；年龄
+424. 図書館 (としょかん) - library - 图书馆
+425. どちら - which of two - 哪一个（两者）
+426. どっち - which - 哪个
+427. とても - very - 非常
+428. どなた - who - 哪位
+429. 隣 (となり) - next door to - 旁边；邻居
+430. どの - which - 哪个
+431. 飛ぶ (とぶ) - to fly, to hop - 飞
+432. 止まる (とまる) - to come to a halt - 停止
+433. 友達 (ともだち) - friend - 朋友
+434. 土曜日 (どようび) - Saturday - 星期六
+435. 鳥 (とり) - bird - 鸟
+436. とり肉 (とりにく) - chicken meat - 鸡肉
+437. 取る (とる) - to take something - 拿；取
+438. 撮る (とる) - to take a photo or record a film - 拍照；拍摄
+439. どれ - which (of three or more) - 哪个（三个以上）
+440. ナイフ - knife - 刀
+441. 中 (なか) - middle - 里面；中间
+442. 長い (ながい) - long - 长的
+443. 鳴く (なく) - animal noise - （动物）叫
+444. 無くす (なくす) - to lose something - 丢失
+445. なぜ - why - 为什么
+446. 夏 (なつ) - summer - 夏天
+447. 夏休み (なつやすみ) - summer holiday - 暑假
+448. など - et cetera - 等等
+449. 七つ (ななつ) - seven - 七个
+450. 七日 (なのか) - seven days, the seventh day - 七天；七号
+451. 名前 (なまえ) - name - 名字
+452. 習う (ならう) - to learn - 学习
+453. 並ぶ (ならぶ) - to line up - 排队；排列
+454. 並べる (ならべる) - to line up, to set up - 排列；摆放
+455. なる - to become - 成为
+456. 何 (なん / なに) - what - 什么
+457. 二 (に) - two - 二
+458. 賑やか (にぎやか) - bustling, busy - 热闹
+459. 肉 (にく) - meat - 肉
+460. 西 (にし) - west - 西
+461. 日曜日 (にちようび) - Sunday - 星期日
+462. 荷物 (にもつ) - luggage - 行李
+463. ニュース - news - 新闻
+464. 庭 (にわ) - garden - 庭院
+465. 脱ぐ (ぬぐ) - to take off clothes - 脱（衣服）
+466. 温い (ぬるい) - luke warm - 温的；不冷不热
+467. ネクタイ - tie, necktie - 领带
+468. 猫 (ねこ) - cat - 猫
+469. 寝る (ねる) - to go to bed, to sleep - 睡觉
+470. ノート - notebook, exercise book - 笔记本
+471. 登る (のぼる) - to climb - 攀登
+472. 飲み物 (のみもの) - a drink - 饮料
+473. 飲む (のむ) - to drink - 喝
+474. 乗る (のる) - to get on, to ride - 乘坐
+475. 歯 (は) - tooth - 牙齿
+476. パーティー - party - 派对
+477. はい - yes - 是
+478. 灰皿 (はいざら) - ashtray - 烟灰缸
+479. 入る (はいる) - to enter, to contain - 进入；含有
+480. 葉書 (はがき) - postcard - 明信片
+481. はく - to wear, to put on trousers - 穿（裤子、鞋等）
+482. 箱 (はこ) - box - 箱子
+483. 橋 (はし) - bridge - 桥
+484. はし - chopsticks - 筷子
+485. 始まる (はじまる) - to begin - 开始
+486. 初め / 始め (はじめ) - beginning - 开始；起初
+487. 初めて (はじめて) - for the first time - 第一次
+488. 走る (はしる) - to run - 跑
+489. バス - bus - 公交车
+490. バター - butter - 黄油
+491. 二十歳 (はたち) - 20 years old - 二十岁
+492. 働く (はたらく) - to work - 工作
+493. 八 (はち) - eight - 八
+494. 二十日 (はつか) - twenty days, twentieth - 二十天；二十号
+495. 花 (はな) - flower - 花
+496. 鼻 (はな) - nose - 鼻子
+497. 話 (はなし) - talk, story - 谈话；故事
+498. 話す (はなす) - to speak - 说
+499. 早い (はやい) - early - 早的
+500. 速い (はやい) - quick - 快的
+501. 春 (はる) - spring - 春天
+502. 貼る (はる) - to stick - 贴
+503. 晴れ (はれ) - clear weather - 晴天
+504. 晴れる (はれる) - to be sunny - 放晴
+505. 半 (はん) - half - 一半
+506. 晩 (ばん) - evening - 晚上
+507. パン - bread - 面包
+508. ハンカチ - handkerchief - 手帕
+509. 番号 (ばんごう) - number - 号码
+510. 晩御飯 (ばんごはん) - evening meal - 晚饭
+511. 半分 (はんぶん) - half - 一半
+512. 東 (ひがし) - east - 东
+513. 引く (ひく) - to pull - 拉；拽
+514. 弾く (ひく) - to play an instrument with strings - 弹奏（乐器）
+515. 低い (ひくい) - short, low - 低的；矮的
+516. 飛行機 (ひこうき) - airplane - 飞机
+517. 左 (ひだり) - left hand side - 左边
+518. 人 (ひと) - person - 人
+519. 一つ (ひとつ) - one - 一个
+520. 一月 (ひとつき) - one month - 一个月
+521. 一人 (ひとり) - one person - 一个人
+522. 暇 (ひま) - free time - 空闲时间
+523. 百 (ひゃく) - hundred - 一百
+524. 病院 (びょういん) - hospital - 医院
+525. 病気 (びょうき) - illness - 生病
+526. 昼 (ひる) - noon, daytime - 中午；白天
+527. 昼御飯 (ひるごはん) - midday meal - 午饭
+528. 広い (ひろい) - spacious, wide - 宽敞的；宽的
+529. フィルム - roll of film - 胶卷
+530. 封筒 (ふうとう) - envelope - 信封
+531. プール - swimming pool - 游泳池
+532. フォーク - fork - 叉子
+533. 吹く (ふく) - to blow - 吹
+534. 服 (ふく) - clothes - 衣服
+535. 二つ (ふたつ) - two - 两个
+536. 豚肉 (ぶたにく) - pork - 猪肉
+537. 二人 (ふたり) - two people - 两个人
+538. 二日 (ふつか) - two days, second day of the month - 两天；二号
+539. 太い (ふとい) - fat, thick - 粗的；胖的
+540. 冬 (ふゆ) - winter - 冬天
+541. 降る (ふる) - to fall (rain/snow) - 下（雨、雪）
+542. 古い (ふるい) - old (not used for people) - 旧的
+543. ふろ - bath - 洗澡；浴缸
+544. 文章 (ぶんしょう) - sentence, text - 文章；句子
+545. ページ - page - 页
+546. 下手 (へた) - unskillful - 不擅长
+547. ベッド - bed - 床
+548. ペット - pet - 宠物
+549. 部屋 (へや) - room - 房间
+550. 辺 (へん) - area - 一带；附近
+551. ペン - pen - 笔
+552. 勉強 (べんきょうする) - to study - 学习
+553. 便利 (べんり) - useful, convenient - 方便；有用
+554. 帽子 (ぼうし) - hat - 帽子
+555. ボールペン - ball-point pen - 圆珠笔
+556. ほか - other, the rest - 其他；其余
+557. ポケット - pocket - 口袋
+558. 欲しい (ほしい) - want - 想要
+559. ポスト - post, mailbox - 邮筒；信箱
+560. 細い (ほそい) - thin - 细的
+561. ボタン - button - 按钮；纽扣
+562. ホテル - hotel - 酒店
+563. 本 (ほん) - book - 书
+564. 本棚 (ほんだな) - bookshelves - 书架
+565. ほんとう - truth - 真的；事实
+566. 毎朝 (まいあさ) - every morning - 每天早上
+567. 毎月 (まいげつ / まいつき) - every month - 每个月
+568. 毎週 (まいしゅう) - every week - 每周
+569. 毎日 (まいにち) - every day - 每天
+570. 毎年 (まいねん / まいとし) - every year - 每年
+571. 毎晩 (まいばん) - every night - 每天晚上
+572. 前 (まえ) - before, in front - 前面；之前
+573. 曲る (まがる) - to turn, to bend - 转弯；弯曲
+574. まずい - unpleasant, bad tasting - 难吃的；不妙的
+575. また - again, and - 又；再
+576. まだ - yet, still - 还；仍然
+577. 町 (まち) - town, city - 城镇；街道
+578. 待つ (まつ) - to wait - 等待
+579. まっすぐ - straight ahead, direct - 笔直；直接
+580. マッチ - match - 火柴
+581. 窓 (まど) - window - 窗户
+582. 丸い / 円い (まるい) - round, circular - 圆的
+583. 万 (まん) - ten thousand - 一万
+584. 万年筆 (まんねんひつ) - fountain pen - 钢笔
+585. 磨く (みがく) - to brush teeth, to polish - 刷（牙）；擦亮
+586. 右 (みぎ) - right side - 右边
+587. 短い (みじかい) - short - 短的
+588. 水 (みず) - water - 水
+589. 店 (みせ) - shop - 商店
+590. 見せる (みせる) - to show - 给……看；展示
+591. 道 (みち) - street, road - 道路
+592. 三日 (みっか) - three days, third day of the month - 三天；三号
+593. 三つ (みっつ) - three - 三个
+594. 緑 (みどり) - green - 绿色
+595. 皆さん (みなさん) - everyone - 大家
+596. 南 (みなみ) - south - 南
+597. 耳 (みみ) - ear - 耳朵
+598. 見る / 観る (みる) - to see, to watch - 看
+599. みんな - everyone - 大家；全部
+600. 六日 (むいか) - six days, sixth day of the month - 六天；六号
+601. 向こう (むこう) - over there - 对面；那边
+602. 難しい (むずかしい) - difficult - 难的
+603. 六つ (むっつ) - six - 六个
+604. 村 (むら) - village - 村庄
+605. 目 (め) - eye - 眼睛
+606. メートル - meter - 米
+607. 眼鏡 (めがね) - glasses - 眼镜
+608. もう - already - 已经
+609. もう一度 (もういちど) - again - 再一次
+610. 木曜日 (もくようび) - Thursday - 星期四
+611. 持つ (もつ) - to hold - 拿；持有
+612. もっと - more - 更加
+613. 物 (もの) - thing - 东西；物品
+614. 門 (もん) - gate - 门
+615. 問題 (もんだい) - problem - 问题
+616. 八百屋 (やおや) - greengrocer - 蔬菜店
+617. 野菜 (やさい) - vegetable - 蔬菜
+618. 易しい (やさしい) - easy, simple - 容易的；简单的
+619. 安い (やすい) - cheap - 便宜的
+620. 休み (やすみ) - rest, holiday - 休息；假期
+621. 休む (やすむ) - to rest - 休息
+622. 八つ (やっつ) - eight - 八个
+623. 山 (やま) - mountain - 山
+624. やる - to do - 做
+625. 夕方 (ゆうがた) - evening - 傍晚
+626. 夕飯 (ゆうはん) - dinner - 晚饭
+627. 郵便局 (ゆうびんきょく) - post office - 邮局
+628. 昨夜 (ゆうべ) - last night - 昨晚
+629. 有名 (ゆうめい) - famous - 有名的
+630. 雪 (ゆき) - snow - 雪
+631. 行く (ゆく) - to go - 去
+632. ゆっくりと - slowly - 慢慢地
+633. 八日 (ようか) - eight days, eighth day of the month - 八天；八号
+634. 洋服 (ようふく) - western-style clothes - 西式服装
+635. よく - often, well - 经常；好好地
+636. 横 (よこ) - beside, side, width - 旁边；横向
+637. 四日 (よっか) - four days, fourth day of the month - 四天；四号
+638. 四つ (よっつ) - four - 四个
+639. 呼ぶ (よぶ) - to call out, to invite - 呼叫；邀请
+640. 読む (よむ) - to read - 读
+641. 夜 (よる) - evening, night - 晚上；夜晚
+642. 弱い (よわい) - weak - 弱的
+643. 来月 (らいげつ) - next month - 下个月
+644. 来週 (らいしゅう) - next week - 下周
+645. 来年 (らいねん) - next year - 明年
+646. ラジオ - radio - 收音机
+647. ラジカセ / ラジオカセット - radio cassette player - 收录机
+648. りっぱ - splendid - 出色；优秀
+649. 留学生 (りゅうがくせい) - overseas student - 留学生
+650. 両親 (りょうしん) - both parents - 父母
+651. 料理 (りょうり) - cuisine, cooking - 菜肴；烹饪
+652. 旅行 (りょこう) - travel - 旅行
+653. 零 (れい) - zero - 零
+654. 冷蔵庫 (れいぞうこ) - refrigerator - 冰箱
+655. レコード - record - 唱片
+656. レストラン - restaurant - 餐厅
+657. 練習 (れんしゅうする) - to practice - 练习
+658. 廊下 (ろうか) - corridor - 走廊
+659. 六 (ろく) - six - 六
+660. ワイシャツ - business shirt - 衬衫（男式）
+661. 若い (わかい) - young - 年轻的
+662. 分かる (わかる) - to be understood - 明白；理解
+663. 忘れる (わすれる) - to forget - 忘记
+664. 私 (わたくし) - (humble) I, myself - 我（谦称）
+665. 私 (わたし) - I, myself - 我
+666. 渡す (わたす) - to hand over - 交给；递
+667. 渡る (わたる) - to go across - 穿过；渡过
+668. 悪い (わるい) - bad - 坏的
+669. より / ほう (より, ほう) - Used for comparison - 用于比较（より：比较基准；ほう：比较的一方）
+</textarea>
+
+<script>
+    (function() {
+        // 1. 数据解析
+        const rawText = document.getElementById('rawData').value;
+        const lines = rawText.split(/\r?\n/);
+        const allWords = [];
+
+        for (let line of lines) {
+            line = line.trim();
+            if (!line) continue;
+            const withoutNumber = line.replace(/^\d+\.\s*/, '');
+            if (!withoutNumber) continue;
+
+            const parts = withoutNumber.split(' - ');
+            if (parts.length < 3) continue;
+
+            const jpRaw = parts[0].trim();
+            const english = parts[1].trim();
+            const chinese = parts[2].trim();
+
+            // 提取假名
+            let jpWord = jpRaw;
+            let furigana = "";
+            const match = jpRaw.match(/^([^\(]+)\s*\(([^)]+)\)/);
+            if (match) {
+                jpWord = match[1].trim();
+                furigana = match[2].trim();
+            }
+
+            allWords.push({
+                jp: jpWord,
+                furigana: furigana,
+                meaningCn: chinese,
+                meaningEn: english
+            });
+        }
+
+        // 去重（依据日文+中文组合）
+        const uniqueWords = [];
+        const seen = new Set();
+        for (const w of allWords) {
+            const key = w.jp + '|' + w.meaningCn;
+            if (!seen.has(key)) {
+                seen.add(key);
+                uniqueWords.push(w);
+            }
+        }
+
+        // 2. DOM 元素
+        const btnStudy = document.getElementById('btnStudy');
+        const btnPractice = document.getElementById('btnPractice');
+        const studyPanel = document.getElementById('studyPanel');
+        const practicePanel = document.getElementById('practicePanel');
+        const wordGrid = document.getElementById('wordGrid');
+        const questionCard = document.getElementById('questionCard');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+
+        // 3. 渲染学习模式面板（保留汉字+假名）
+        function renderStudyPanel() {
+            wordGrid.innerHTML = '';
+            uniqueWords.forEach((word) => {
+                const card = document.createElement('div');
+                card.className = 'word-card';
+                card.innerHTML = `
+                    <div class="card-jp">${word.jp}</div>
+                    ${word.furigana ? `<div class="card-furi">${word.furigana}</div>` : '<div class="card-furi" style="color:transparent;">-</div>'}
+                    <div class="card-cn">${word.meaningCn}</div>
+                    <div class="card-en">${word.meaningEn}</div>
+                `;
+                wordGrid.appendChild(card);
+            });
+        }
+
+        // 4. 练习模式逻辑（仅使用平假名）
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        let practiceWords = []; 
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function initPractice() {
+            practiceWords = shuffleArray(uniqueWords);
+            currentQuestionIndex = 0;
+            score = 0;
+            answered = false;
+            updateProgress();
+            renderQuestion();
+        }
+
+        function updateProgress() {
+            const total = practiceWords.length;
+            if (total === 0) return;
+            const answeredCount = currentQuestionIndex + (answered ? 1 : 0);
+            const percent = Math.round((answeredCount / total) * 100);
+            progressFill.style.width = percent + '%';
+            progressText.textContent = percent + '%';
+            scoreDisplay.textContent = `✅ ${score} / ${answeredCount}`;
+        }
+
+        function renderQuestion() {
+            if (currentQuestionIndex >= practiceWords.length) {
+                questionCard.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px;">
+                        <div style="font-size: 3rem; margin-bottom: 16px;">🎉</div>
+                        <h2 style="font-size: 1.8rem; color: #1e293b; margin-bottom: 8px;">练习完成！</h2>
+                        <p style="font-size: 1.2rem; color: #475569;">最终得分: ${score} / ${practiceWords.length}</p>
+                        <p style="margin-top: 24px; color: #64748b; font-size: 0.95rem;">点击上方“练习模式”按钮重新开始</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const q = practiceWords[currentQuestionIndex];
+            
+            // 核心修改：练习显示平假名。如果提供了假名则用假名，否则退回原始词。
+            const displayWord = q.furigana ? q.furigana : q.jp;
+
+            // 生成干扰项
+            const otherMeanings = uniqueWords.filter(w => w.meaningCn !== q.meaningCn);
+            const shuffled = shuffleArray(otherMeanings);
+            const distractors = shuffled.slice(0, 3);
+            while (distractors.length < 3) {
+                distractors.push({ meaningCn: '—', meaningEn: '' });
+            }
+            
+            const rawOptions = shuffleArray([q, ...distractors]);
+            const correctIndex = rawOptions.findIndex(opt => opt.meaningCn === q.meaningCn);
+            const letters = ['A', 'B', 'C', 'D'];
+
+            let optionsHtml = '';
+            rawOptions.forEach((opt, idx) => {
+                optionsHtml += `
+                    <button class="option-btn" data-index="${idx}">
+                        <span class="option-index">${letters[idx]}</span>
+                        <div class="option-content">
+                            <span class="option-cn">${opt.meaningCn}</span>
+                            ${opt.meaningEn && opt.meaningEn !== '—' ? `<span class="option-en">${opt.meaningEn}</span>` : ''}
+                        </div>
+                    </button>
+                `;
+            });
+
+            questionCard.innerHTML = `
+                <div class="word-display">
+                    <div class="jp-word-practice">${displayWord}</div>
+                </div>
+                <div class="meaning-hint">选择正确的中文与英文释义</div>
+                <div class="options" id="optionsContainer">
+                    ${optionsHtml}
+                </div>
+                <div class="feedback" id="feedbackArea" style="display: none;">
+                    <span id="feedbackMessage"></span>
+                    <button class="next-btn" id="nextBtn">下一题 →</button>
+                </div>
+            `;
+
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (answered) return;
+                    const selectedIdx = parseInt(btn.dataset.index);
+                    handleAnswer(selectedIdx, correctIndex, q);
+                });
+            });
+
+            answered = false;
+        }
+
+        function handleAnswer(selectedIdx, correctIdx, q) {
+            if (answered) return;
+            answered = true;
+            const isCorrect = (selectedIdx === correctIdx);
+            if (isCorrect) score++;
+
+            const optionBtns = document.querySelectorAll('.option-btn');
+            optionBtns.forEach((btn, idx) => {
+                btn.classList.add('disabled');
+                if (idx === correctIdx) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            const feedbackArea = document.getElementById('feedbackArea');
+            const feedbackMessage = document.getElementById('feedbackMessage');
+            if (feedbackArea) {
+                feedbackArea.style.display = 'flex';
+                feedbackMessage.innerHTML = isCorrect 
+                    ? '✅ 正确！' 
+                    : `❌ 不对哦，正确答案是 <span class="correct-answer">${q.meaningCn}</span>`;
+            }
+
+            updateProgress();
+
+            const nextBtn = document.getElementById('nextBtn');
+            if (nextBtn) {
+                nextBtn.addEventListener('click', () => {
+                    currentQuestionIndex++;
+                    answered = false;
+                    renderQuestion();
+                });
+            }
+        }
+
+        // 5. 事件绑定与初始化
+        btnStudy.addEventListener('click', () => {
+            btnStudy.classList.add('active');
+            btnPractice.classList.remove('active');
+            studyPanel.classList.add('active');
+            practicePanel.classList.remove('active');
+        });
+
+        btnPractice.addEventListener('click', () => {
+            btnPractice.classList.add('active');
+            btnStudy.classList.remove('active');
+            practicePanel.classList.add('active');
+            studyPanel.classList.remove('active');
+            
+            // 切换练习模式时直接刷新界面
+            renderQuestion();
+        });
+
+        // 页面加载时先渲染学习卡片，并初始化练习
+        renderStudyPanel();
+        initPractice(); // 这里会生成初次进入的练习题目
+    })();
+</script>
+</body>
+</html>
